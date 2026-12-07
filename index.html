@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProScreen Recorder</title>
+    <!-- Google Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        header h1 i {
+            color: var(--primary);
+        }
+
+        .timer {
+            font-family: monospace;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .timer.active {
+            display: flex;
+        }
+
+        .timer-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--danger);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+        }
+
+        .placeholder {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .placeholder i {
+            font-size: 3rem;
+            color: var(--border);
+        }
+
+        .controls {
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.5);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .options {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .options label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .options input {
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        #startBtn {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        #startBtn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        #stopBtn {
+            background-color: var(--danger);
+            color: white;
+            display: none;
+        }
+
+        #stopBtn:hover {
+            background-color: var(--danger-hover);
+        }
+
+        #downloadBtn {
+            background-color: #10b981;
+            color: white;
+            display: none;
+        }
+
+        #downloadBtn:hover {
+            background-color: #059669;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1><i class="fa-solid fa-circle-dot"></i> ProScreen Recorder</h1>
+            <div id="timer" class="timer">
+                <div class="timer-dot"></div>
+                <span id="timeDisplay">00:00</span>
+            </div>
+        </header>
+
+        <!-- Video Viewport / Preview -->
+        <div class="viewport">
+            <div id="placeholder" class="placeholder">
+                <i class="fa-solid fa-desktop"></i>
+                <p>Your screen preview will appear here once you start recording.</p>
+            </div>
+            <video id="videoPreview" autoplay muted playsinline></video>
+        </div>
+
+        <!-- Controls Footer -->
+        <div class="controls">
+            <div class="options">
+                <label>
+                    <input type="checkbox" id="audioToggle" checked> Record Audio
+                </label>
+            </div>
+            <div class="btn-group">
+                <button id="startBtn"><i class="fa-solid fa-play"></i> Start Recording</button>
+                <button id="stopBtn"><i class="fa-solid fa-stop"></i> Stop Recording</button>
+                <button id="downloadBtn"><i class="fa-solid fa-download"></i> Download Video</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let recordedChunks = [];
+        let stream = null;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const videoPreview = document.getElementById('videoPreview');
+        const placeholder = document.getElementById('placeholder');
+        const audioToggle = document.getElementById('audioToggle');
+        const timer = document.getElementById('timer');
+        const timeDisplay = document.getElementById('timeDisplay');
+
+        // Format seconds to MM:SS
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const secs = (seconds % 60).toString().padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        function startTimer() {
+            secondsElapsed = 0;
+            timeDisplay.textContent = "00:00";
+            timer.classList.add('active');
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                timeDisplay.textContent = formatTime(secondsElapsed);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timer.classList.remove('active');
+        }
+
+        // Start Recording Handler
+        startBtn.addEventListener('click', async () => {
+            recordedChunks = [];
+            
+            try {
+                // Request screen stream
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { mediaSource: "screen", frameRate: { ideal: 60 } },
+                    audio: true
+                });
+
+                let finalStream = screenStream;
+
+                // Handle optional Microphone audio mixing
+                if (audioToggle.checked) {
+                    try {
+                        const micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                        
+                        // Combine screen audio and mic audio using Web Audio API
+                        const audioContext = new AudioContext();
+                        const destination = audioContext.createMediaStreamDestination();
+
+                        if (screenStream.getAudioTracks().length > 0) {
+                            const screenSource = audioContext.createMediaStreamSource(screenStream);
+                            screenSource.connect(destination);
+                        }
+                        const micSource = audioContext.createMediaStreamSource(micStream);
+                        micSource.connect(destination);
+
+                        // Construct combined stream
+                        finalStream = new MediaStream([
+                            ...screenStream.getVideoTracks(),
+                            ...destination.stream.getAudioTracks()
+                        ]);
+                    } catch (micErr) {
+                        console.warn("Microphone permission denied or unavailable, proceeding with screen audio only.", micErr);
+                    }
+                }
+
+                stream = finalStream;
+                videoPreview.srcObject = stream;
+                placeholder.style.display = 'none';
+
+                // Setup MediaRecorder with best available configuration
+                let options = { mimeType: 'video/webm; codecs=vp9' };
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options = { mimeType: 'video/webm' };
+                }
+
+                mediaRecorder = new MediaRecorder(stream, options);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const videoURL = URL.createObjectURL(blob);
+                    videoPreview.srcObject = null;
+                    videoPreview.src = videoURL;
+                    videoPreview.controls = true;
+                    
+                    downloadBtn.style.display = 'flex';
+                    
+                    // Setup direct download behavior
+                    downloadBtn.onclick = () => {
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = videoURL;
+                        a.download = `screen-recording-${Date.now()}.webm`;
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => {
+                            document.body.removeChild(a);
+                        }, 100);
+                    };
+                };
+
+                // Track if user clicks native browser "Stop sharing" button
+                stream.getVideoTracks()[0].onended = () => {
+                    stopRecording();
+                };
+
+                mediaRecorder.start(1000); // Collect data in 1s chunks
+                startBtn.style.display = 'none';
+                stopBtn.style.display = 'flex';
+                downloadBtn.style.display = 'none';
+                videoPreview.controls = false;
+                startTimer();
+
+            } catch (err) {
+                console.error("Error sharing screen:", err);
+                alert("Could not start screen recording. Permission denied or cancelled.");
+            }
+        });
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+            }
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            stopTimer();
+            stopBtn.style.display = 'none';
+            startBtn.style.display = 'flex';
+        }
+
+        stopBtn.addEventListener('click', stopRecording);
+    </script>
+</body>
+</html>
